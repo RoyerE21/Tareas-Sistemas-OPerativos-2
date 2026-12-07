@@ -1,0 +1,34 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: chat_redis
+
+  chat_server_1:
+    build: ./server
+    container_name: chat_server_1
+    environment:
+      - REDIS_ADDR=redis:6379
+      - INSTANCE_ID=instancia-1
+    depends_on:
+      - redis
+
+  chat_server_2:
+    build: ./server
+    container_name: chat_server_2
+    environment:
+      - REDIS_ADDR=redis:6379
+      - INSTANCE_ID=instancia-2
+    depends_on:
+      - redis
+
+  haproxy:
+    image: haproxy:2.9-alpine
+    container_name: chat_haproxy
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./haproxy/server.pem:/usr/local/etc/haproxy/server.pem:ro
+    depends_on:
+      - chat_server_1
+      - chat_server_2
